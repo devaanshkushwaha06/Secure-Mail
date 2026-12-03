@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SecureMail — Hybrid Encryption & Digital Signatures{% endblock %}</title>
+  <meta name="description" content="SecureMail: End-to-end hybrid encryption with RSA-OAEP, RSA-PSS, and AES-256-GCM.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div class="brand-info">
+          <span class="brand-title">SecureMail</span>
+          <span class="brand-badge">RSA + AES-256-GCM</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <!-- 1. Dashboard -->
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" id="nav-dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9"></rect>
+            <rect x="14" y="3" width="7" height="5"></rect>
+            <rect x="14" y="12" width="7" height="9"></rect>
+            <rect x="3" y="16" width="7" height="5"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </a>
+
+        <!-- 2. Encrypt Message -->
+        <a href="{{ url_for('encrypt_page') }}" class="nav-link {% if active_page == 'encrypt' %}active{% endif %}" id="nav-encrypt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Encrypt Message</span>
+        </a>
+
+        <!-- 3. Decrypt Message -->
+        <a href="{{ url_for('decrypt_page') }}" class="nav-link {% if active_page == 'decrypt' %}active{% endif %}" id="nav-decrypt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+          </svg>
+          <span>Decrypt Message</span>
+        </a>
+
+        <!-- 4. Mail Inbox (SMTP / IMAP) -->
+        <a href="{{ url_for('inbox_page') }}" class="nav-link {% if active_page == 'inbox' %}active{% endif %}" id="nav-inbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+            <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+          </svg>
+          <span>Mail Inbox (SMTP/IMAP)</span>
+        </a>
+
+        <!-- 5. RSA Key Management -->
+        <a href="{{ url_for('key_management') }}" class="nav-link {% if active_page == 'key_management' %}active{% endif %}" id="nav-keys">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7.5" cy="15.5" r="5.5"></circle>
+            <path d="m21 2-9.6 9.6"></path>
+            <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+          </svg>
+          <span>RSA Key Management</span>
+        </a>
+
+        <!-- 6. About the Algorithms -->
+        <a href="{{ url_for('algorithms') }}" class="nav-link {% if active_page == 'algorithms' %}active{% endif %}" id="nav-about">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span>About the Algorithms</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="crypto-status-pill">
+          <div class="status-dot"></div>
+          <div>
+            <strong>Crypto Engine Active</strong>
+            <div style="font-size: 0.7rem; color: var(--text-muted);">AES-GCM &bull; RSA-OAEP &bull; RSA-PSS</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+      <header class="top-header">
+        <div class="page-headline">
+          <h1>{% block header_title %}SecureMail Dashboard{% endblock %}</h1>
+        </div>
+        <div class="header-badges">
+          <span class="badge badge-cyan">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            AES-256-GCM
+          </span>
+          <span class="badge badge-blue">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            RSA-OAEP SHA-256
+          </span>
+          <span class="badge badge-emerald">
+            In-Memory Active
+          </span>
+        </div>
+      </header>
+
+      <main class="content-body">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <div>
+          SecureMail &bull; Hybrid Cryptosystem &bull; RSA-OAEP, RSA-PSS & AES-256-GCM
+        </div>
+        <div>
+          Zero-leakage policy: Private keys and plaintext AES keys never leave secure memory.
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

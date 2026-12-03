@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — SecureMail Cryptography Prototype{% endblock %}
+{% block header_title %}Security Command Center{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <!-- Key Statistics Grid -->
+  <div class="grid-4" style="margin-bottom: 24px;">
+    <!-- RSA Status Box -->
+    <div class="stat-box">
+      <div class="stat-label">RSA Asymmetric Engine</div>
+      <div class="stat-value" style="color: var(--cyan);">{{ rsa_key_size }} <span style="font-size: 1rem; color: var(--text-secondary);">bits</span></div>
+      <div class="stat-meta">
+        <span class="status-dot"></span>
+        <span>RSA-OAEP &bull; RSA-PSS</span>
+      </div>
+    </div>
+
+    <!-- AES Status Box -->
+    <div class="stat-box">
+      <div class="stat-label">AES Authenticated Cipher</div>
+      <div class="stat-value" style="color: #60a5fa;">{{ aes_key_size }} <span style="font-size: 1rem; color: var(--text-secondary);">bits</span></div>
+      <div class="stat-meta">
+        <span class="status-dot"></span>
+        <span>AES-256-GCM &bull; 128-bit GMAC</span>
+      </div>
+    </div>
+
+    <!-- Mail Delivery Status Box -->
+    <div class="stat-box">
+      <div class="stat-label">Mail Delivery Transport</div>
+      <div class="stat-value">
+        {% if mail_config and mail_config.smtp_user %}
+        <span style="color: var(--emerald); font-size: 1.35rem;">Active SMTP</span>
+        {% else %}
+        <span style="color: #60a5fa; font-size: 1.35rem;">Local Spool</span>
+        {% endif %}
+      </div>
+      <div class="stat-meta">
+        {% if mail_config and mail_config.smtp_user %}
+        <span class="status-dot"></span>
+        <span style="font-family: var(--font-mono); font-size: 0.75rem;">{{ mail_config.smtp_user }}</span>
+        {% else %}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m10 15 5-3-5-3v6Z"/></svg>
+        <span>Offline Testbed Ready</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Replay Defense Count -->
+    <div class="stat-box">
+      <div class="stat-label">Anti-Replay Cache</div>
+      <div class="stat-value" style="color: #f59e0b;">{{ stats.replay_count or 0 }} <span style="font-size: 1rem; color: var(--text-secondary);">IDs</span></div>
+      <div class="stat-meta">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+        <span>Message-ID replay defense</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Identity & Quick Actions Bar -->
+  <div class="card" style="margin-bottom: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.04em;">Active Identity Fingerprint (SHA-256)</span>
+          <span class="badge {% if is_locked %}badge-amber{% else %}badge-emerald{% endif %}" style="font-size: 0.7rem; padding: 2px 8px;">
+            {% if is_locked %}Locked in Memory{% else %}Session Unlocked{% endif %}
+          </span>
+        </div>
+        <div class="fingerprint-tag" style="margin-top: 6px;">{{ recipient_fingerprint }}</div>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('inbox_page') }}" class="btn btn-secondary btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+            <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+          </svg>
+          Mail Spool / Inbox
+        </a>
+        <a href="{{ url_for('key_management') }}" class="btn btn-secondary btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>
+          </svg>
+          Manage RSA Keys
+        </a>
+        <a href="{{ url_for('encrypt_page') }}" class="btn btn-primary btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Encrypt & Send Mail
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Center: 2-Column Split (Live Mail Packages vs Cryptographic Safeguards) -->
+  <div class="grid-2" style="align-items: stretch;">
+    <!-- Column 1: Recent Mail Packages & Spool -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+              </svg>
+              Recent Mail Packages
+            </h2>
+            <div class="card-subtitle">Encrypted MIME envelopes spooled locally or transmitted over SMTP</div>
+          </div>
+          <a href="{{ url_for('inbox_page') }}" class="btn btn-outline btn-sm">View All</a>
+        </div>
+
+        {% if spool_messages and spool_messages|length > 0 %}
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          {% for msg in spool_messages %}
+          <div style="background: rgba(14, 23, 42, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px;">
+              <div>
+                <strong style="color: var(--text-primary); font-size: 0.92rem; display: block; margin-bottom: 2px;">{{ msg.subject }}</strong>
+                <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap;">
+                  <span><strong>From:</strong> {{ msg.sender_email }}</span>
+                  <span><strong>To:</strong> {{ msg.recipient_email }}</span>
+                </div>
+              </div>
+              <span class="badge {% if msg.status == 'SENT_REAL_SMTP' %}badge-emerald{% elif msg.status == 'SMTP_FAILED' %}badge-crimson{% else %}badge-blue{% endif %}" style="font-size: 0.7rem; flex-shrink: 0;">
+                {{ msg.status }}
+              </span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 8px;">
+              <span style="font-size: 0.72rem; color: var(--text-muted);">{{ msg.created_at[:19] }}</span>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-secondary btn-sm load-to-decrypt-btn" data-envelope='{{ msg.envelope_json }}' style="padding: 3px 8px; font-size: 0.72rem;">
+                  Decrypt & Verify
+                </button>
+                <button type="button" class="btn btn-outline btn-sm copy-envelope-btn" data-envelope='{{ msg.envelope_json }}' style="padding: 3px 8px; font-size: 0.72rem;">
+                  Copy
+                </button>
+                <button type="button" class="btn btn-outline btn-sm delete-mail-btn" data-msg-id="{{ msg.id }}" title="Delete message" style="padding: 3px 8px; font-size: 0.72rem; color: var(--crimson); border-color: rgba(239, 68, 68, 0.35);">
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% elif recent_messages and recent_messages|length > 0 %}
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          {% for msg in recent_messages %}
+          <div style="background: rgba(14, 23, 42, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span class="badge badge-cyan" style="font-size: 0.72rem;">Envelope #{{ msg.id }}</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted);">{{ msg.created_at[:19] }}</span>
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">
+              <strong>Recipient:</strong> <code style="color: var(--cyan); font-family: var(--font-mono);">{{ msg.recipient_fingerprint[:24] }}...</code>
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+              <a href="{{ url_for('decrypt_page') }}?load_id={{ msg.id }}" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 0.72rem;">
+                Load in Decryptor
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 42px 20px; color: var(--text-muted);">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 10px; opacity: 0.5;">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+            <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+          </svg>
+          <div style="font-size: 0.92rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">No Mail Packages Ingested</div>
+          <p style="font-size: 0.78rem; margin-bottom: 14px;">Send your first encrypted email to see packages in your spool.</p>
+          <a href="{{ url_for('encrypt_page') }}" class="btn btn-primary btn-sm">Compose Secure Email</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div style="margin-top: 16px; border-top: 1px solid var(--border-subtle); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-muted);">
+        <span>Spool Storage: <code style="color: var(--text-secondary); font-family: var(--font-mono);">securemail.db</code></span>
+        <span>AES-GCM Authenticated Storage</span>
+      </div>
+    </div>
+
+    <!-- Column 2: Mail System & Security Status -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <circle cx="12" cy="11" r="3" />
+              </svg>
+              Mail System & Security Status
+            </h2>
+            <div class="card-subtitle">Real-time service health, identity, and cryptographic activity</div>
+          </div>
+          <span class="badge badge-emerald">Operational</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <!-- Status Block 1: Active Mail Gateway -->
+          <div style="background: rgba(14, 23, 42, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">SMTP Transport Gateway</span>
+              {% if mail_config and mail_config.smtp_user %}
+              <span class="badge badge-emerald" style="font-size: 0.68rem;">Connected</span>
+              {% else %}
+              <span class="badge badge-blue" style="font-size: 0.68rem;">Local Spool</span>
+              {% endif %}
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px;">
+              <span style="color: var(--text-secondary);">Server:</span>
+              <span style="color: var(--text-primary); font-family: var(--font-mono);">{{ mail_config.smtp_host or 'smtp.gmail.com' }}:{{ mail_config.smtp_port or 587 }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.82rem;">
+              <span style="color: var(--text-secondary);">Account:</span>
+              <span style="color: var(--cyan); font-weight: 600;">{{ mail_config.smtp_user if (mail_config and mail_config.smtp_user) else 'Local Offline Spool' }}</span>
+            </div>
+          </div>
+
+          <!-- Status Block 2: Key & Session State -->
+          <div style="background: rgba(14, 23, 42, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Active Identity State</span>
+              <span class="badge {% if is_locked %}badge-amber{% else %}badge-emerald{% endif %}" style="font-size: 0.68rem;">
+                {% if is_locked %}Locked in Memory{% else %}Active & Ready{% endif %}
+              </span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px;">
+              <span style="color: var(--text-secondary);">RSA Modulus:</span>
+              <strong style="color: var(--text-primary);">{{ rsa_key_size }}-bit RSA</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.82rem;">
+              <span style="color: var(--text-secondary);">Session Storage:</span>
+              <span style="color: var(--emerald);">Isolated Memory (Zero Plaintext Leakage)</span>
+            </div>
+          </div>
+
+          <!-- Status Block 3: Activity Counters Grid -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div style="background: rgba(14, 23, 42, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px;">
+              <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 2px;">Messages Encrypted</span>
+              <span style="font-size: 1.3rem; font-weight: 700; color: var(--cyan);">{{ stats.encrypted_count or 0 }}</span>
+            </div>
+            <div style="background: rgba(14, 23, 42, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px;">
+              <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 2px;">Messages Decrypted</span>
+              <span style="font-size: 1.3rem; font-weight: 700; color: var(--emerald);">{{ stats.decrypted_count or 0 }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px; display: flex; gap: 10px;">
+        <a href="{{ url_for('inbox_page') }}" class="btn btn-secondary btn-sm" style="flex: 1; justify-content: center;">
+          Configure Mail Settings
+        </a>
+        <a href="{{ url_for('key_management') }}" class="btn btn-secondary btn-sm" style="flex: 1; justify-content: center;">
+          Manage Key Pair
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

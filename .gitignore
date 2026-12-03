@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.secret
+*.secrets
+credentials/
+secrets/
+*credentials*.json
+*service-account*.json
+
+# Local database and mail configuration (may contain SMTP credentials)
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.sqlite-journal
+
+# Private keys and certificate bundles
+*_private*.pem
+private_key.pem
+id_rsa
+id_ed25519
+*.p12
+*.pfx
+*.key
+
+# Test and tooling output
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.log
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

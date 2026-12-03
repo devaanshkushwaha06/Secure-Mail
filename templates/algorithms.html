@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}About the Algorithms — SecureMail Prototype{% endblock %}
+{% block header_title %}About the Cryptographic Algorithms{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in" style="max-width: 1000px;">
+  <!-- Introduction Banner -->
+  <div class="card" style="margin-bottom: 28px;">
+    <h2 class="card-title" style="font-size: 1.25rem; color: var(--cyan);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+      Theoretical Foundations: AES-256-GCM, RSA-OAEP, and RSA-PSS
+    </h2>
+    <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 8px; line-height: 1.6;">
+      SecureMail implements an end-to-end <strong>hybrid cryptosystem with digital signatures</strong>. By
+      combining asymmetric key encapsulation (RSA-OAEP) and digital signatures (RSA-PSS) with symmetric authenticated
+      encryption (AES-256-GCM), SecureMail addresses all four fundamental security threats: <strong>Eavesdropping,
+        Tampering, Spoofing, and Repudiation</strong>.
+    </p>
+  </div>
+
+  <!-- RSA Algorithm Panel: OAEP & PSS -->
+  <div class="card" style="margin-bottom: 28px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" style="color: var(--cyan);">
+          1. RSA Key Wrapping (RSA-OAEP) & Digital Signatures (RSA-PSS)
+        </h2>
+        <div class="card-subtitle">Asymmetric Cryptography: Key Distribution, Authenticity, and Non-Repudiation</div>
+      </div>
+      <span class="badge badge-cyan">Asymmetric RSA-3072/2048</span>
+    </div>
+
+    <div
+      style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.7; display: flex; flex-direction: column; gap: 14px;">
+      <p>
+        <strong style="color: var(--text-primary);">RSA Dual-Role Architecture:</strong> In SecureMail, RSA with public
+        exponent \(e = 65537\) serves two distinct purposes:
+      </p>
+
+      <div class="grid-2">
+        <div
+          style="background: rgba(14, 23, 42, 0.6); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
+          <strong style="color: var(--cyan); display: block; margin-bottom: 4px;">RSA-OAEP (Key Wrapping)</strong>
+          <span style="font-size: 0.82rem;">Optimal Asymmetric Encryption Padding with SHA-256 and MGF1. Protects the
+            ephemeral 256-bit AES session key under the recipient's public key. Prevents chosen-ciphertext and padding
+            oracle attacks.</span>
+        </div>
+        <div
+          style="background: rgba(14, 23, 42, 0.6); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
+          <strong style="color: var(--emerald); display: block; margin-bottom: 4px;">RSA-PSS (Digital
+            Signature)</strong>
+          <span style="font-size: 0.82rem;">Probabilistic Signature Scheme with SHA-256. The sender signs the hash of
+            the message payload. Mathematically proves sender authenticity (anti-spoofing) and prevents denial of
+            message sending (anti-repudiation).</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AES-256-GCM Panel -->
+  <div class="card" style="margin-bottom: 28px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" style="color: #60a5fa;">
+          2. AES-256-GCM (Galois/Counter Mode)
+        </h2>
+        <div class="card-subtitle">Symmetric Authenticated Encryption with Associated Data (AEAD)</div>
+      </div>
+      <span class="badge badge-blue">Symmetric AEAD</span>
+    </div>
+
+    <div
+      style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.7; display: flex; flex-direction: column; gap: 14px;">
+      <p>
+        <strong style="color: var(--text-primary);">Authenticated Encryption:</strong> AES-256-GCM encrypts arbitrary
+        payloads (subject, body, and attachments) at multi-gigabit speeds using hardware AES-NI instructions.
+        Simultaneously, it computes a <strong>128-bit GMAC authentication tag</strong> over Galois Field
+        \(\text{GF}(2^{128})\).
+      </p>
+      <p>
+        <strong style="color: var(--text-primary);">96-bit Nonce Freshness:</strong> Every message generates a
+        completely random 96-bit (12-byte) initialization vector (\(IV\)) alongside a fresh 256-bit key (\(K\)),
+        strictly eliminating any nonce-reuse vulnerability.
+      </p>
+    </div>
+  </div>
+
+  <!-- Time Complexity Table -->
+  <div class="card" style="margin-bottom: 28px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" style="color: #f59e0b;">
+          3. Time Complexity Analysis
+        </h2>
+        <div class="card-subtitle">Formal computational complexity of every cryptographic primitive in the pipeline
+        </div>
+      </div>
+      <span class="badge badge-amber">Algorithmic Complexity</span>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Operation</th>
+            <th>Time Complexity</th>
+            <th>Cryptographic Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>SHA-256 Hashing</strong></td>
+            <td><code style="color: #38bdf8;">\(\mathcal{O}(n)\)</code></td>
+            <td>One pass over sequential 512-bit message blocks.</td>
+          </tr>
+          <tr>
+            <td><strong>AES-GCM Encrypt / Decrypt</strong></td>
+            <td><code style="color: #38bdf8;">\(\mathcal{O}(n)\)</code></td>
+            <td>Fixed 14 rounds per 128-bit block with CTR mode & GHASH.</td>
+          </tr>
+          <tr>
+            <td><strong>PBKDF2 Key Derivation</strong></td>
+            <td><code style="color: #38bdf8;">\(\mathcal{O}(p)\)</code></td>
+            <td>Intentionally slow iteration count \(p\) to defeat dictionary & brute-force guessing.</td>
+          </tr>
+          <tr>
+            <td><strong>RSA Key Generation</strong></td>
+            <td><code style="color: #38bdf8;">\(\approx \mathcal{O}(k^4)\)</code></td>
+            <td>Approximately \(k\) prime candidates, each requiring Miller-Rabin primality test of
+              \(\mathcal{O}(k^3)\).</td>
+          </tr>
+          <tr>
+            <td><strong>RSA Encrypt / Verify</strong></td>
+            <td><code style="color: #38bdf8;">\(\mathcal{O}(k^2)\)</code></td>
+            <td>Small public exponent \(e = 65537 = 2^{16}+1\), requiring only 17 modular squarings/multiplications.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>RSA Decrypt / Sign</strong></td>
+            <td><code style="color: #38bdf8;">\(\mathcal{O}(k^3)\)</code></td>
+            <td>Full modular exponentiation with private exponent \(d\). Chinese Remainder Theorem (CRT) accelerates by
+              \(\approx 4\times\).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px;">
+      <em>Variables:</em> \(n\) = message size, \(k\) = RSA key size in bits (2048 or 3072), \(p\) = PBKDF2 iterations.
+    </div>
+  </div>
+
+  <!-- Why Hybrid Wins Comparison -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" style="color: var(--emerald);">
+          4. Why Hybrid Architecture Wins
+        </h2>
+        <div class="card-subtitle">Asymmetric-only versus Hybrid Cryptosystem comparison</div>
+      </div>
+      <span class="badge badge-emerald">Efficiency Proof</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div
+        style="background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.3); border-radius: var(--radius-md); padding: 16px;">
+        <strong style="color: #fda4af; display: block; font-size: 1rem; margin-bottom: 6px;">Pure RSA Only</strong>
+        <div
+          style="font-size: 1.2rem; font-weight: 700; color: #f87171; font-family: var(--font-mono); margin-bottom: 8px;">
+          \(\mathcal{O}(n \cdot k^2)\)
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">
+          Every \(k\)-bit block of the email message requires an expensive RSA modular exponentiation. Encrypting a 10
+          MB attachment with RSA alone takes hours and causes enormous CPU exhaustion.
+        </p>
+      </div>
+
+      <div
+        style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-md); padding: 16px;">
+        <strong style="color: #6ee7b7; display: block; font-size: 1rem; margin-bottom: 6px;">Hybrid: AES-GCM + RSA
+          (SecureMail)</strong>
+        <div
+          style="font-size: 1.2rem; font-weight: 700; color: #34d399; font-family: var(--font-mono); margin-bottom: 8px;">
+          \(\mathcal{O}(n + k^3)\)
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">
+          RSA operations run exactly once per email (1 key wrap + 1 signature), while high-throughput AES-256-GCM
+          encrypts and authenticates all \(n\) payload bytes at line speed.
+        </p>
+      </div>
+    </div>
+
+    <div
+      style="background: rgba(14, 23, 42, 0.6); padding: 14px 18px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font-size: 0.82rem; color: var(--text-secondary);">
+      <strong>Per-Email Resource Footprint:</strong>
+      <div style="display: flex; gap: 24px; margin-top: 6px; flex-wrap: wrap;">
+        <span><strong>Send:</strong> \(\mathcal{O}(n + k^3)\)</span>
+        <span><strong>Receive:</strong> \(\mathcal{O}(n + k^3)\)</span>
+        <span><strong>Data Space:</strong> \(\mathcal{O}(n)\)</span>
+        <span><strong>Key Space:</strong> \(\mathcal{O}(k)\)</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

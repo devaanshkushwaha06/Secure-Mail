@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Mail Inbox (SMTP / IMAP) — SecureMail Prototype{% endblock %}
+{% block header_title %}Secure Mail Inbox (SMTP / IMAP Layer){% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <!-- Controls Bar -->
+  <div class="card" style="margin-bottom: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+      <div>
+        <h2 class="card-title" style="color: var(--cyan); margin-bottom: 4px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+            <path
+              d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+          </svg>
+          Mail Transport & Inbox
+        </h2>
+        <div class="card-subtitle">
+          Manage incoming and outgoing encrypted email packages
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" id="fetchImapBtn" class="btn btn-primary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+          </svg>
+          Fetch via IMAP
+        </button>
+        <button type="button" id="toggleMailConfigBtn" class="btn btn-secondary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          SMTP / IMAP Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- IMAP Fetch Notification Bar -->
+    <div id="imapNotification" class="alert alert-info" style="display: none; margin-top: 16px; margin-bottom: 0;">
+    </div>
+  </div>
+
+  <!-- Mail Settings Panel (Collapsible) -->
+  <div id="mailConfigPanel" class="card"
+    style="display: none; margin-bottom: 24px; border-color: rgba(56, 189, 248, 0.3);">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Mail Server Configuration</h2>
+        <div class="card-subtitle">Connect real SMTP/IMAP servers (Gmail, Outlook) or use the local spool</div>
+      </div>
+      <span class="badge badge-cyan">Network Sockets</span>
+    </div>
+
+    <form id="mailConfigForm">
+      <div class="grid-2">
+        <!-- SMTP Settings -->
+        <div
+          style="background: rgba(14, 23, 42, 0.5); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          <h3
+            style="font-size: 0.95rem; color: #60a5fa; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+            SMTP Outgoing Server
+          </h3>
+          <div class="form-group">
+            <label class="form-label">SMTP Host</label>
+            <input type="text" id="smtpHost" name="smtp_host" class="form-input"
+              value="{{ mail_config.smtp_host or 'smtp.gmail.com' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">SMTP Port (587 for STARTTLS, 465 for SSL)</label>
+            <input type="number" id="smtpPort" name="smtp_port" class="form-input"
+              value="{{ mail_config.smtp_port or 587 }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">SMTP Username / Email</label>
+            <input type="text" id="smtpUser" name="smtp_user" class="form-input"
+              value="{{ mail_config.smtp_user or '' }}" placeholder="your-email@gmail.com">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">SMTP Password / App Password</label>
+            <input type="password" id="smtpPass" name="smtp_pass" class="form-input"
+              placeholder="Leave blank to keep existing">
+          </div>
+        </div>
+
+        <!-- IMAP Settings -->
+        <div
+          style="background: rgba(14, 23, 42, 0.5); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          <h3
+            style="font-size: 0.95rem; color: var(--emerald); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+              <path
+                d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+            </svg>
+            IMAP Incoming Server
+          </h3>
+          <div class="form-group">
+            <label class="form-label">IMAP Host</label>
+            <input type="text" id="imapHost" name="imap_host" class="form-input"
+              value="{{ mail_config.imap_host or 'imap.gmail.com' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">IMAP Port (993 for SSL)</label>
+            <input type="number" id="imapPort" name="imap_port" class="form-input"
+              value="{{ mail_config.imap_port or 993 }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">IMAP Username / Email</label>
+            <input type="text" id="imapUser" name="imap_user" class="form-input"
+              value="{{ mail_config.imap_user or '' }}" placeholder="your-email@gmail.com">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">IMAP Password / App Password</label>
+            <input type="password" id="imapPass" name="imap_pass" class="form-input"
+              placeholder="Leave blank to keep existing">
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+        <button type="submit" class="btn btn-primary btn-sm">Save Mail Settings</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Inbox Messages List -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Encrypted Message Spool</h2>
+        <div class="card-subtitle">{{ messages|length }} packages available in mail spool / inbox</div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        {% if messages and messages|length > 0 %}
+        <button type="button" id="clearAllInboxBtn" class="btn btn-outline btn-sm" style="color: var(--crimson); border-color: rgba(239, 68, 68, 0.35);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Clear Spool
+        </button>
+        {% endif %}
+        <a href="{{ url_for('encrypt_page') }}" class="btn btn-primary btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Compose & Send Mail
+        </a>
+      </div>
+    </div>
+
+    {% if messages and messages|length > 0 %}
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      {% for msg in messages %}
+      <div
+        style="background: rgba(14, 23, 42, 0.6); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+        <div style="flex: 1; min-width: 250px;">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+            <span class="badge {% if msg.status == 'SENT_REAL_SMTP' %}badge-emerald{% elif msg.status == 'SMTP_FAILED' %}badge-crimson{% else %}badge-blue{% endif %}">
+              {{ msg.status }}
+            </span>
+            <strong style="color: var(--text-primary); font-size: 0.95rem;">{{ msg.subject }}</strong>
+          </div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); display: flex; gap: 16px; flex-wrap: wrap;">
+            <span><strong>From:</strong> {{ msg.sender_email }}</span>
+            <span><strong>To:</strong> {{ msg.recipient_email }}</span>
+            <span><strong>Time:</strong> {{ msg.created_at[:19] }}</span>
+          </div>
+          <div style="font-size: 0.72rem; color: var(--cyan-muted); font-family: var(--font-mono); margin-top: 4px;">
+            Message-ID: {{ msg.message_id }}
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm load-to-decrypt-btn"
+            data-envelope='{{ msg.envelope_json }}'>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+            </svg>
+            Decrypt & Verify
+          </button>
+          <button type="button" class="btn btn-outline btn-sm copy-envelope-btn"
+            data-envelope='{{ msg.envelope_json }}'>
+            Copy
+          </button>
+          <button type="button" class="btn btn-outline btn-sm delete-mail-btn" data-msg-id="{{ msg.id }}" title="Delete message" style="color: var(--crimson); border-color: rgba(239, 68, 68, 0.35);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+        style="margin-bottom: 12px; opacity: 0.6;">
+        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+        <path
+          d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+      </svg>
+      <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">No Mail Packages
+        Ingested Yet</div>
+      <p style="font-size: 0.82rem; margin-bottom: 16px;">Compose a secure message on the Encrypt page or fetch from an
+        external IMAP mailbox.</p>
+      <a href="{{ url_for('encrypt_page') }}" class="btn btn-primary btn-sm">Compose Secure Email</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

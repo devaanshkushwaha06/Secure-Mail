@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Compose & Encrypt — SecureMail{% endblock %}
+{% block header_title %}Compose Encrypted Email{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in" style="max-width: 880px; margin: 0 auto;">
+  <!-- Compose Secure Message Card -->
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Compose Secure Message
+        </h2>
+        <div class="card-subtitle">End-to-end encrypted with AES-256-GCM & RSA digital signature</div>
+      </div>
+      <span class="badge badge-emerald">Encrypted & Signed</span>
+    </div>
+
+    <form id="encryptForm" enctype="multipart/form-data">
+      <!-- From (Sender) -->
+      <div class="form-group" style="margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label class="form-label" for="sender_email" style="margin-bottom: 0;">From</label>
+          {% if mail_config and mail_config.smtp_user %}
+          <span class="badge badge-emerald" style="font-size: 0.68rem;">SMTP Active: {{ mail_config.smtp_user }}</span>
+          {% else %}
+          <span class="badge badge-blue" style="font-size: 0.68rem;">Local Spool Storage</span>
+          {% endif %}
+        </div>
+        <input type="email" id="sender_email" name="sender_email" class="form-input" placeholder="alice@securemail.crypto" value="{{ mail_config.smtp_user if (mail_config and mail_config.smtp_user) else 'alice@securemail.crypto' }}" style="width: 100%;">
+      </div>
+
+      <!-- To (Recipient) -->
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="recipient_email">To</label>
+        <input type="email" id="recipient_email" name="recipient_email" class="form-input" placeholder="recipient@example.com" value="recipient@example.com" style="width: 100%;">
+      </div>
+
+      <!-- Subject -->
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="subject">
+          Subject <span style="color: var(--crimson);">*</span>
+        </label>
+        <input type="text" id="subject" name="subject" class="form-input" placeholder="e.g. Q4 Financial Audit Report — Confidential" required style="width: 100%;">
+      </div>
+
+      <!-- Message Body -->
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="body">
+          Message Body <span style="color: var(--crimson);">*</span>
+        </label>
+        <textarea id="body" name="body" class="form-textarea" placeholder="Type your confidential email text here..." rows="6" required style="width: 100%;"></textarea>
+      </div>
+
+      <!-- Attachment -->
+      <div class="form-group" style="margin-bottom: 18px;">
+        <label class="form-label" for="attachment">
+          File Attachment
+          <span style="font-weight: 400; color: var(--text-muted); font-size: 0.75rem;">(Optional &bull; Max 2MB &bull; .txt, .csv, .json, .md, .log)</span>
+        </label>
+        <input type="file" id="attachment" name="attachment" class="form-input" accept=".txt,.csv,.json,.md,.log" style="width: 100%;">
+      </div>
+
+      <!-- Recipient Key Selection -->
+      <div class="form-group" style="background: rgba(14, 23, 42, 0.4); padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-bottom: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <label class="form-label" style="margin-bottom: 0;">Recipient Public Key</label>
+          <span class="badge badge-blue">RSA Key Wrapping</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 0.85rem; cursor: pointer;">
+            <input type="radio" name="recipient_key_mode" id="recipientKeyModeSession" value="session" checked>
+            <span><strong>Use My Active Public Key</strong> (Self-Test Demo)</span>
+          </label>
+          <div id="sessionFingerprintBox" style="margin-left: 24px;">
+            <div class="fingerprint-tag" style="width: 100%;">{{ fingerprint }}</div>
+          </div>
+
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 0.85rem; cursor: pointer;">
+            <input type="radio" name="recipient_key_mode" id="recipientKeyModeCustom" value="custom">
+            <span><strong>Paste Recipient's Public Key</strong> (e.g. Bob's Key)</span>
+          </label>
+        </div>
+
+        <!-- Custom Key Panel -->
+        <div id="customRecipientKeyPanel" style="display: none; border-top: 1px solid var(--border-subtle); padding-top: 12px; margin-top: 6px;">
+          <label class="form-label" for="recipient_public_key">Recipient's Public Key PEM</label>
+          <textarea id="recipient_public_key" name="recipient_public_key" class="form-textarea code-font" rows="4" placeholder="-----BEGIN PUBLIC KEY-----&#10;...&#10;-----END PUBLIC KEY-----" style="width: 100%;"></textarea>
+        </div>
+      </div>
+
+      <!-- Delivery Checkbox -->
+      <div class="form-group" style="margin-bottom: 22px;">
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.85rem;">
+          <input type="checkbox" id="sendViaSmtpCheckbox" name="send_via_smtp" value="1" checked>
+          <span><strong>Transmit message to Mail Spool / Inbox</strong></span>
+        </label>
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; gap: 12px;">
+        <button type="submit" class="btn btn-primary" style="flex: 2;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+          Send Encrypted Email
+        </button>
+        <button type="button" id="clearEncryptBtn" class="btn btn-outline" style="flex: 1;">
+          Clear Form
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Encryption Result / Delivery Receipt Card (Shown after sending) -->
+  <div id="encryptionResultCard" class="card" style="display: none; border-color: rgba(16, 185, 129, 0.35);">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" style="color: var(--emerald);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Email Encrypted & Delivered Successfully
+        </h2>
+        <div class="card-subtitle">Protected with AES-256-GCM and RSA digital signature</div>
+      </div>
+      <span class="badge badge-emerald">Dispatched</span>
+    </div>
+
+    <!-- Transport & Details Banner -->
+    <div id="smtpDeliveryBox" style="display: none; margin-bottom: 18px; padding: 12px 16px; background: rgba(56, 189, 248, 0.1); border-left: 3px solid var(--cyan); border-radius: var(--radius-sm); font-size: 0.85rem;">
+      <strong style="color: var(--cyan);">Delivery Status:</strong>
+      <span id="smtpLogText" style="margin-left: 6px; color: #e2e8f0;"></span>
+    </div>
+
+    <div style="background: rgba(14, 23, 42, 0.6); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 18px; font-size: 0.82rem;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div>
+          <span style="color: var(--text-muted);">Message ID:</span>
+          <span id="resMsgId" style="font-family: var(--font-mono); color: #cbd5e1; margin-left: 6px;"></span>
+        </div>
+        <div>
+          <span style="color: var(--text-muted);">Status:</span>
+          <span style="color: var(--emerald); font-weight: 600; margin-left: 6px;">Signed & Encrypted</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Action Bar -->
+    <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
+      <a href="{{ url_for('inbox_page') }}" class="btn btn-primary btn-sm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        View in Mail Inbox
+      </a>
+      <button type="button" id="sendToDecryptBtn" class="btn btn-secondary btn-sm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+        Open in Decryptor
+      </button>
+      <button type="button" id="downloadEnvelopeBtn" class="btn btn-outline btn-sm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download .json
+      </button>
+      <button type="button" id="copyEnvelopeBtn" class="btn btn-outline btn-sm">
+        Copy JSON
+      </button>
+    </div>
+
+    <!-- Expandable Raw JSON Package for Technical Inspection -->
+    <details style="background: rgba(14, 23, 42, 0.4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px 14px;">
+      <summary style="cursor: pointer; font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">
+        View Raw Encrypted JSON Envelope
+      </summary>
+      <textarea id="envelopeOutput" class="form-textarea code-font" rows="8" readonly style="width: 100%; margin-top: 10px; font-size: 0.73rem;"></textarea>
+    </details>
+  </div>
+</div>
+{% endblock %}

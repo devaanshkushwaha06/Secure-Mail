@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}RSA Key Management — SecureMail Prototype{% endblock %}
+{% block header_title %}RSA Key Management{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <!-- Row 1: Key Generation & Active Public Key -->
+  <div class="grid-2" style="margin-bottom: 28px; align-items: stretch;">
+    <!-- Card 1: Generate Keypair Card with Built-in Password Protection -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+              Generate & Lock RSA Keypair
+            </h2>
+            <div class="card-subtitle">Creates a new keypair and automatically downloads both timestamped .pem files</div>
+          </div>
+          <span class="badge badge-cyan" id="displayRsaKeySize">{{ rsa_key_size }}-bit RSA</span>
+        </div>
+
+        <form id="generateKeyForm">
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label class="form-label">Select Key Size</label>
+            <div style="display: flex; gap: 14px; margin-top: 6px;">
+              <label style="flex: 1; display: flex; align-items: center; gap: 10px; background: rgba(14, 23, 42, 0.6); padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); cursor: pointer;">
+                <input type="radio" name="key_size" value="2048" {% if rsa_key_size == 2048 %}checked{% endif %}>
+                <div>
+                  <strong style="color: var(--text-primary); font-size: 0.88rem;">2048 bits</strong>
+                  <span style="font-size: 0.72rem; color: var(--text-muted); margin-left: 4px;">(Standard)</span>
+                </div>
+              </label>
+
+              <label style="flex: 1; display: flex; align-items: center; gap: 10px; background: rgba(14, 23, 42, 0.6); padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); cursor: pointer;">
+                <input type="radio" name="key_size" value="3072" {% if rsa_key_size == 3072 %}checked{% endif %}>
+                <div>
+                  <strong style="color: var(--text-primary); font-size: 0.88rem;">3072 bits</strong>
+                  <span style="font-size: 0.72rem; color: var(--text-muted); margin-left: 4px;">(High Security)</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label class="form-label" for="genPassword">
+              Set Master Password to Lock Key <span style="color: var(--crimson);">*</span>
+            </label>
+            <input type="password" id="genPassword" name="password" class="form-input" placeholder="e.g. SecMail#2026!" required minlength="8" autocomplete="new-password">
+            <div id="passwordRequirements" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; font-size: 0.75rem; background: rgba(14, 23, 42, 0.4); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+              <div id="req-len" style="color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <span class="req-icon" style="font-weight: bold;">○</span> 8+ characters
+              </div>
+              <div id="req-upper" style="color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <span class="req-icon" style="font-weight: bold;">○</span> Uppercase letter (A-Z)
+              </div>
+              <div id="req-lower" style="color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <span class="req-icon" style="font-weight: bold;">○</span> Lowercase letter (a-z)
+              </div>
+              <div id="req-num" style="color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <span class="req-icon" style="font-weight: bold;">○</span> Number (0-9)
+              </div>
+              <div id="req-special" style="grid-column: span 2; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <span class="req-icon" style="font-weight: bold;">○</span> Special character (!@#$%^&*...)
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            Generate & Download Keypair (.pem)
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Card 2: Active Public Key -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m10 15 5-3-5-3v6Z"/></svg>
+              Active Public Key
+            </h2>
+            <div class="card-subtitle">Share this public key so others can send you encrypted messages</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="badge {% if is_locked %}badge-amber{% else %}badge-emerald{% endif %}" id="keyStatusBadge">
+              {% if is_locked %}Locked in Memory{% else %}Active & Ready{% endif %}
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm" data-copy-target="displayPublicPem">
+              Copy PEM
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Key Fingerprint (SHA-256)</span>
+          <div id="displayFingerprint" class="fingerprint-tag" style="margin-top: 4px; width: 100%;">{{ fingerprint }}</div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" style="margin-bottom: 4px;">Public Key PEM Text</label>
+          <pre id="displayPublicPem" class="code-preview-block" style="max-height: 125px; font-size: 0.72rem;">{{ public_key_pem }}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Persistent Session Unlock & File Import -->
+  <div class="grid-2" style="align-items: stretch;">
+    <!-- Card 3: Unlock Saved Key (when returning to app) -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" style="color: var(--cyan);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Unlock Saved Session Key
+            </h2>
+            <div class="card-subtitle">
+              {% if saved_identity %}
+              Persistent key from {{ saved_identity.created_at[:10] }} is saved on this computer
+              {% else %}
+              Generate your first keypair above to save it permanently
+              {% endif %}
+            </div>
+          </div>
+          <span class="badge badge-cyan">Persistent Storage</span>
+        </div>
+
+        {% if saved_identity and is_locked %}
+        <form id="unlockKeyForm">
+          <div class="form-group">
+            <label class="form-label">Password to Unlock Private Key</label>
+            <input type="password" id="unlockPassword" class="form-input" placeholder="Enter your key password" required>
+            <div class="form-helper">Unlocks your saved key into memory so you can decrypt messages and sign emails.</div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            Unlock Session Key
+          </button>
+        </form>
+        {% elif saved_identity and not is_locked %}
+        <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-md); padding: 16px; margin-top: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px; color: var(--emerald); font-weight: 600; font-size: 0.9rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            Private Key Unlocked & Active in Memory
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 6px; margin-bottom: 0;">
+            Your session is active. You can send signed emails and decrypt incoming messages.
+          </p>
+        </div>
+        {% else %}
+        <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: var(--radius-md); padding: 16px; margin-top: 10px; font-size: 0.82rem; color: var(--text-secondary);">
+          Generate a keypair above with a password. SecureMail will remember it so you don't lose it tomorrow!
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Card 4: Import From File -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" style="color: #60a5fa;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import Key from Another Device
+            </h2>
+            <div class="card-subtitle">Load an existing .pem key file and unlock it into session memory</div>
+          </div>
+          <span class="badge badge-blue">File Loader</span>
+        </div>
+
+        <form id="importPrivateKeyForm" enctype="multipart/form-data">
+          <div class="form-group">
+            <label class="form-label">Select Key File (.pem)</label>
+            <input type="file" name="file" class="form-input" accept=".pem,.key">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password to Unlock Key</label>
+            <input type="password" name="password" class="form-input" placeholder="Password used when exporting this key">
+          </div>
+
+          <button type="submit" class="btn btn-secondary" style="width: 100%;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m10 15 5-3-5-3v6Z"/></svg>
+            Import & Unlock Key
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
